@@ -14,8 +14,40 @@
 Câu nối câu không đợi tick: `onended` hẹn phát câu kế tiếp sau đúng `SENTENCE_GAP_MS` (300ms).
 Trước đây khoảng nghỉ phụ thuộc nhịp tick nên dao động 0-500ms.
 
-Hai khoá `localStorage`: `__queue_texts__` (dòng chờ xử lý) và `__base64_items__` (audio đã sẵn
-sàng). Câu đang xử lý được lưu kèm hàng đợi, nên đóng tab giữa chừng không mất nội dung.
+Câu đang xử lý được lưu kèm hàng đợi, nên đóng tab giữa chừng không mất nội dung. Khoá lưu trữ
+theo từng tab, xem mục [Tab](#tab).
+
+## Tab
+
+Thanh tab ở đầu trang: mỗi tab là một hàng đợi độc lập, **chỉ tab đang chọn được phát**. `RunAudio`
+vẫn là một bộ phát duy nhất, `queue_texts`/`base64_items` là bản trong bộ nhớ của tab đang chọn.
+Logic lưu trữ nằm ở `TabStore` (không đụng DOM/Audio, nhận `storage` làm tham số).
+
+Ba loại khoá `localStorage`: `__tabs__` (`{order, active, seq}`), `__tab_<id>__` (`{name, queue}`) và
+`__tab_items_<id>__` (audio đã sẵn sàng). Tối đa 8 tab, tên tối đa 20 ký tự. `seq` chỉ tăng nên id và
+tên mặc định không tái dùng. Bản cũ chỉ có `__queue_texts__`/`__base64_items__`: lần tải đầu chúng
+thành `Tab 1`, và chỉ bị xoá sau khi ghi khoá mới thành công.
+
+**Chỉ tab đang chọn giữ audio.** Audio base64 rất nặng, giữ của mọi tab sẽ nhanh chạm hạn mức
+`localStorage` (~5MB). Quay lại tab thì gọi lại `/api/tts`; server có cache đĩa nên rẻ.
+
+Thứ tự chuyển tab (`switch_tab`) là bắt buộc:
+
+1. `detach_media()` gỡ `onplay/onpause/onended/onerror` **trước** khi `pause()`. Sự kiện `ended`
+   đến muộn sẽ `shift()` nhầm vào hàng đợi của tab mới.
+2. Trả nội dung chưa đọc về đầu hàng đợi tab cũ theo thứ tự `items + loading_text + queue`
+   (`TabStore.mergeUnread`). Câu đang phát dở đọc lại từ đầu câu.
+3. `invalidate_inflight()`: tăng `generation`, huỷ request bằng `AbortController`, đặt lại `loading`.
+4. Nạp tab mới và bật cờ `held`: chuyển tab xong **không tự phát**, bấm phát hoặc thêm nội dung mới
+   mới chạy.
+
+`generation` chặn phản hồi TTS về muộn: câu đang tải đã được trả về hàng đợi tab cũ ở bước 2 nên
+phản hồi đó phải bị bỏ qua hoàn toàn, nếu không câu bị nhân đôi. Bảo vệ này phải phủ cả `.then`,
+`.catch` **và `.finally`**: nếu `.finally` đặt lại `loading` thì lời gọi của tab mới đang chạy bị
+mở đường cho một lời gọi song song.
+
+Ô nhập và các nút "Xuống dòng", "Dịch", upload dùng chung cho mọi tab; nút xoá tất cả chỉ xoá tab
+đang chọn. Tên tab do người dùng nhập nên thanh tab dựng bằng `createElement` + `textContent`.
 
 Vòng lặp 500ms có nhược điểm là hao pin trên điện thoại. Viết lại theo hướng event-driven là việc
 cố ý để lại cho sau.

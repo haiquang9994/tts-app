@@ -32,6 +32,10 @@ server — đó lại đúng là kiểu hỏng đáng lo nhất.
 Không có linter hay formatter nào được cấu hình. Kiểm tra cú pháp thủ công:
 `node --check static/app.js` và `bash -n deploy.sh`.
 
+Test cho `TabStore`: `node --test tests/js/*.test.js` (Node 22 không nhận thư mục làm đối số, phải
+dùng glob). Test trích khối giữa hai dòng `TAB_STORE_START`/`TAB_STORE_END` trong `app.js` rồi chạy
+trong `vm`, nên **không được xoá hay đổi tên hai dòng đó** và khối không được tham chiếu DOM.
+
 ## Quy ước code
 
 - **Định danh bằng tiếng Anh**, kể cả tên hàm test.

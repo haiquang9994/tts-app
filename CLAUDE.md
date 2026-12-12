@@ -32,6 +32,7 @@ sudo apt install sox libsox-fmt-mp3        # required for gTTS speed-up
 
 # Syntax checks (no linter or formatter is configured)
 node --check static/app.js
+node --test tests/js/*.test.js                                # TabStore, offline
 bash -n deploy.sh
 
 # Diagnostics
@@ -118,6 +119,10 @@ test or a config comment — do not "clean them up".
   speed-up silently halves gTTS audio quality.
 - No lookbehind regex in `static/app.js`. Safari below 16.4 throws `SyntaxError` at parse time,
   killing the whole script.
+- Frontend tabs: each tab is its own queue and only the active tab plays and holds audio. Any
+  tab switch/close must go through `invalidate_inflight()`; the `generation` guard has to cover
+  `.then`, `.catch` **and** `.finally` of the TTS call, or a late response duplicates a sentence or
+  starts a parallel request. See [docs/frontend.md](docs/frontend.md).
 - Changing how audio is produced requires bumping `GTTS_VARIANT` / `EDGE_VARIANT` in `tts.py`;
   they are part of the cache key.
 - Translations are cached whole (`.txt` beside the `.mp3` files, same `CACHE_MAX_MB` budget),
