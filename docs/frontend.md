@@ -24,8 +24,8 @@ vẫn là một bộ phát duy nhất, `queue_texts`/`base64_items` là bản tr
 Logic lưu trữ nằm ở `TabStore` (không đụng DOM/Audio, nhận `storage` làm tham số).
 
 Ba loại khoá `localStorage`: `__tabs__` (`{order, active, seq}`), `__tab_<id>__` (`{name, queue}`) và
-`__tab_items_<id>__` (audio đã sẵn sàng). Tối đa 8 tab, tên tối đa 20 ký tự. `seq` chỉ tăng nên id và
-tên mặc định không tái dùng. Bản cũ chỉ có `__queue_texts__`/`__base64_items__`: lần tải đầu chúng
+`__tab_items_<id>__` (audio đã sẵn sàng). Tối đa 8 tab, tên tối đa 20 ký tự. `seq` chỉ tăng nên id không
+tái dùng; tên mặc định lấy số `Tab N` nhỏ nhất còn trống nên luôn nằm trong 1…8. Bản cũ chỉ có `__queue_texts__`/`__base64_items__`: lần tải đầu chúng
 thành `Tab 1`, và chỉ bị xoá sau khi ghi khoá mới thành công.
 
 **Chỉ tab đang chọn giữ audio.** Audio base64 rất nặng, giữ của mọi tab sẽ nhanh chạm hạn mức

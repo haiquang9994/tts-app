@@ -72,6 +72,17 @@ const TabStore = (() => {
       itemsById.set(id, items);
     };
 
+    const lowestFreeNumber = () => {
+      const used = new Set();
+      tabs.forEach((tab) => {
+        const match = /^Tab (\d+)$/.exec(tab.name);
+        if (match) used.add(parseInt(match[1], 10));
+      });
+      let n = 1;
+      while (used.has(n)) n += 1;
+      return n;
+    };
+
     const load = () => {
       const raw = read(META_KEY);
       const validMeta = raw && Array.isArray(raw.order) && typeof raw.active === 'string';
@@ -146,10 +157,11 @@ const TabStore = (() => {
       },
       create: () => {
         if (meta.order.length >= MAX_TABS) return null;
-        // seq chỉ tăng, không tái dùng: đóng Tab 2 rồi tạo mới ra Tab 3, tránh
-        // hai tab khác nhau cùng mang một tên mặc định theo thời gian.
+        // id dùng seq chỉ tăng để không bao giờ trùng id cũ (phản hồi TTS đến muộn
+        // không được rơi vào tab mới). Tên hiển thị thì tách riêng: lấy số nhỏ nhất
+        // còn trống, kẻo số cứ tăng mãi dù chỉ có tối đa MAX_TABS tab.
         const id = 't' + meta.seq;
-        addTab(id, 'Tab ' + meta.seq, [], []);
+        addTab(id, 'Tab ' + lowestFreeNumber(), [], []);
         meta.seq += 1;
         meta.order.push(id);
         persistTab(id);

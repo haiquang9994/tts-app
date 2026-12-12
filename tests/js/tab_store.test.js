@@ -107,13 +107,28 @@ test('create_respects_max_tabs', () => {
   );
 });
 
-test('ids_and_default_names_are_never_reused', () => {
+test('ids_are_never_reused', () => {
   const { store } = makeStore();
   const second = store.create();
   store.close(second);
-  const third = store.create();
-  assert.notEqual(third, second);
-  assert.equal(store.tabs().find((t) => t.id === third).name, 'Tab 3');
+  assert.notEqual(store.create(), second);
+});
+
+test('default_name_takes_lowest_free_number', () => {
+  const { store } = makeStore();
+  const second = store.create();
+  store.create();
+  store.close(second);
+  const reused = store.create();
+  assert.equal(store.tabs().find((t) => t.id === reused).name, 'Tab 2');
+});
+
+test('default_name_restarts_after_closing_all_but_one', () => {
+  const { store } = makeStore();
+  const ids = [store.create(), store.create(), store.create()];
+  ids.forEach((id) => store.close(id));
+  const next = store.create();
+  assert.equal(store.tabs().find((t) => t.id === next).name, 'Tab 2');
 });
 
 test('rename_trims_truncates_and_rejects_empty', () => {
